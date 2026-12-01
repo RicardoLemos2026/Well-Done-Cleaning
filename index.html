@@ -147,6 +147,13 @@ footer{margin-top:30px;font-size:12px;color:var(--ink3);text-align:center}
 .sc-w .g small{color:var(--ink3)}
 .sc-note{margin-top:14px;font-size:12px;color:var(--ink2)}
 .sc-empty{padding:16px;border-radius:10px;background:var(--bg);font-size:13px;color:var(--ink2)}
+.sc-vals{display:grid;gap:4px;margin-top:2px}
+.sc-vals div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sc-vals .l{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.sc-vals b{font-family:var(--serif);font-size:17px;color:var(--brand-d);font-variant-numeric:lining-nums tabular-nums}
+.sc-vals div:first-child b{font-size:22px}
+.sc-vals b.na{color:var(--ink3);font-size:16px!important}
+.sc-vals b.sa{color:#0891B2}.sc-vals b.si{color:#64748B}
 </style>
 </head>
 <body>
@@ -1798,6 +1805,7 @@ function build(t){
     const comSched=ws.filter(w=>w.valor!=null||w.sched!=null);
     const schedMes=sum(ws.map(w=>w.valor!=null?w.valor:(w.sched||0)));
     const schedIniMes=sum(ws.map(w=>w.schedIni||0));
+    const temIni=ws.some(w=>w.schedIni!=null)||!!(DATA.schedule&&(mes.ano===2026?DATA.schedule.inicio26:DATA.schedule.inicio27));
     const r1=mes.refMes[0], r2=mes.refMes[1];
     const atual=ws.findIndex(w=>hoje>=d0(w.ini)&&hoje<=new Date(d0(w.fim).getTime()+864e5-1));
     const status=fechadas.length===ws.length?'todas fechadas':fechadas.length?`${fechadas.length} de ${ws.length} semanas fechadas`:'nenhuma semana fechada ainda';
@@ -1812,7 +1820,7 @@ function build(t){
       <div class="sc-sub">${ws.length} semanas · ${status}${temSched?'':' · <b>schedule ainda não lançado na planilha</b>'}</div>
       <div class="sc-kpis">
         ${k('Realizado',fmt(real),'var(--brand)')}
-        ${k('Schedule projetado',semDados?'—':fmt(schedMes),'#0891B2')}
+        ${k('Schedule atual (mês)',semDados?'—':fmt(schedMes),'#0891B2')}${temIni?k('Schedule início mês',schedIniMes?fmt(schedIniMes):'—','#64748B'):''}
         ${k(r1.k,fmt(r1.v),r1.c)}${k(r2.k,fmt(r2.v),r2.c)}
         ${k('Gap sched. vs '+r1.k.replace(/^Meta |do mês$/g,'').trim(),semDados?'—':sgnFmt(schedMes-r1.v),semDados?'':cor(schedMes-r1.v))}
         ${k('Gap sched. vs '+r2.k.replace(/^Meta /,''),semDados?'—':sgnFmt(schedMes-r2.v),semDados?'':cor(schedMes-r2.v))}
@@ -1829,13 +1837,15 @@ function build(t){
         else bd=`<span class="bd nd">Sem lançamento</span>`;
         const g=r=>base==null?`<div><i style="background:${r.c}"></i><small>${r.k}: ${fmt(r.v)}</small></div>`
           :`<div><i style="background:${cor(base-r.v)}"></i><b style="color:${cor(base-r.v)}">${sgnFmt(base-r.v)}</b> <small>(${pctTxt(base,r.v)}) ${r.k}</small></div>`;
-        const ini=w.schedIni!=null&&w.sched!=null&&w.schedIni!==w.sched?` <em>· início do mês ${fmt(w.schedIni)}</em>`:'';
-        return `<div class="sc-w${i===atual?' now':''}"><div class="d"><span>${faixa(w)} ${MES_ABR[mes.idx]}</span>${i===atual?'<span class="tag prj">semana atual</span>':''}</div>${bd}
-          <div class="l">Realizado</div><div class="r${w.valor==null?' na':''}">${w.valor!=null?fmt(w.valor):'em aberto'}</div>
-          <div class="s">Sched: ${w.sched!=null?`<span>${fmt(w.sched)}</span>`:'<em>não lançado</em>'}${ini}</div>
+                return `<div class="sc-w${i===atual?' now':''}"><div class="d"><span>${faixa(w)} ${MES_ABR[mes.idx]}</span>${i===atual?'<span class="tag prj">semana atual</span>':''}</div>${bd}
+          <div class="sc-vals">
+            <div><span class="l">Realizado</span><b class="${w.valor==null?'na':''}">${w.valor!=null?fmt(w.valor):'em aberto'}</b></div>
+            <div><span class="l">Schedule atual</span><b class="sa">${w.sched!=null?fmt(w.sched):'—'}</b></div>
+            ${temIni?`<div><span class="l">Schedule início mês</span><b class="si">${w.schedIni!=null?fmt(w.schedIni):'—'}</b></div>`:''}
+          </div>
           <div class="g">${g(a)}${g(b)}</div></div>`;}).join('')}</div>
-      ${schedIniMes&&!semDados?`<div class="sc-note">Schedule no início do mês: <b>${fmt(schedIniMes)}</b> · schedule projetado agora: <b>${fmt(schedMes)}</b> (${sgnFmt(schedMes-schedIniMes)} desde o início do mês)</div>`:''}
-      <div class="sc-note">Gaps das semanas fechadas usam o realizado; das semanas em aberto, o schedule.</div>
+      ${schedIniMes&&!semDados?`<div class="sc-note">Schedule no início do mês: <b>${fmt(schedIniMes)}</b> · schedule atual: <b>${fmt(schedMes)}</b> (${sgnFmt(schedMes-schedIniMes)} desde o início do mês)</div>`:''}
+      <div class="sc-note"><b>Realizado</b>: faturamento da semana fechada · <b>Schedule atual</b>: o que está agendado hoje para a semana · <b>Schedule início mês</b>: o que estava agendado no começo do mês. Os gaps usam o realizado nas semanas fechadas e o schedule atual nas semanas em aberto.</div>
     </div></div>`;
   }
 
